@@ -7,6 +7,7 @@ const menus = [
   { name: "대시보드", href: "/admin" },
   { name: "문의 관리", href: "/admin/inquiries" },
 { name: "고객 관리", href: "/admin/customers" },
+{ name: "홈페이지 배너", href: "/admin/banners" },
   { name: "가이드 배너", href: "/admin/guide-banners" },
   { name: "포트폴리오", href: "/admin/portfolio" },
   { name: "팝업 관리", href: "/admin/popup" },
@@ -35,7 +36,7 @@ export default function AdminSidebar() {
         <div className="text-sm text-gray-300">ADMIN</div>
       </div>
 
-      <nav className="flex flex-1 flex-col gap-2">
+      <nav className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
         {menus.map((menu) => {
           const active =
   menu.href === "/admin"

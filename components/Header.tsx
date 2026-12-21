@@ -5,15 +5,13 @@ import { useEffect, useState } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { Heart, Menu, User } from "lucide-react";
-import { usePathname } from "next/navigation";
+import AnnouncementBar from "@/components/AnnouncementBar";
 
 export default function Header() {
   const [open, setOpen] = useState(false);
   const [userEmail, setUserEmail] = useState("");
   const [authReady, setAuthReady] = useState(false);
 
-  const pathname = usePathname();
-  const isHome = pathname === "/";
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
@@ -31,11 +29,8 @@ export default function Header() {
   };
 
   return (
-    <header
-      className={`fixed left-0 top-0 z-50 w-full border-b border-gray-200 bg-white ${
-        isHome ? "hidden md:block" : "block"
-      }`}
-    >
+<header className="sticky top-0 z-50 w-full border-b border-gray-200 bg-white">
+      <AnnouncementBar />
       <div className="flex h-[76px] items-center justify-between px-5 lg:h-24 lg:px-20">
         <button
           type="button"
