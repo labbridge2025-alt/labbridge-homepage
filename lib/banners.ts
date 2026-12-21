@@ -10,13 +10,21 @@ import { db } from "@/lib/firebase";
 
 export type BannerType = "top" | "main" | "detail";
 
+export type BannerMediaType = "image" | "video";
+
 export type SiteBanner = {
   id: string;
   type: BannerType;
   title: string;
   description: string;
+
+  // 이미지 및 동영상 배너
+  mediaType?: BannerMediaType;
   imageUrl: string;
   mobileImageUrl: string;
+  videoUrl?: string;
+  mobileVideoUrl?: string;
+
   link: string;
   buttonText: string;
   backgroundColor: string;
@@ -30,11 +38,18 @@ export const BANNER_COLLECTION = "siteBanners";
 
 export function safeBannerLink(link: string) {
   if (!link) return "";
-  if (link.startsWith("/") && !link.startsWith("//") && !link.includes("\\")) {
+
+  if (
+    link.startsWith("/") &&
+    !link.startsWith("//") &&
+    !link.includes("\\")
+  ) {
     return link;
   }
+
   try {
     const url = new URL(link);
+
     return ["https:", "http:"].includes(url.protocol)
       ? url.href
       : "";
@@ -55,11 +70,13 @@ export function subscribeBanners(
   return onSnapshot(
     q,
     (snapshot) => {
-      const items = snapshot.docs
-        .map((item) => ({
-          ...item.data(),
-          id: item.id,
-        })) as SiteBanner[];
+      const items = snapshot.docs.map((item) => ({
+        mediaType: "image",
+        videoUrl: "",
+        mobileVideoUrl: "",
+        ...item.data(),
+        id: item.id,
+      })) as SiteBanner[];
 
       callback(
         items.sort((a, b) => a.order - b.order)
@@ -81,6 +98,9 @@ export function subscribeAdminBanners(
     (snapshot) => {
       callback(
         snapshot.docs.map((item) => ({
+          mediaType: "image",
+          videoUrl: "",
+          mobileVideoUrl: "",
           ...item.data(),
           id: item.id,
         })) as SiteBanner[]

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -25,7 +24,13 @@ import {
   safeBannerLink,
 } from "@/lib/banners";
 
+type MediaKind = "image" | "video";
+type MediaBanner = SiteBanner & { mediaType?: MediaKind; videoUrl?: string; mobileVideoUrl?: string };
+
 const initialForm = {
+  mediaType: "image" as MediaKind,
+  videoUrl: "",
+  mobileVideoUrl: "",
   title: "",
   description: "",
   imageUrl: "",
@@ -97,21 +102,13 @@ export default function AdminBannersPage() {
     setFileKey((v) => v + 1);
   };
 
-  const uploadImage = async (file: File) => {
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      throw new Error("JPG, PNG, WEBP 이미지만 등록 가능합니다.");
-    }
-
-    if (file.size > 10 * 1024 * 1024) {
-      throw new Error("이미지는 10MB 이하로 등록해주세요.");
-    }
-
-    const storageRef = ref(
-      storage,
-      `siteBanners/${crypto.randomUUID()}-${file.name}`
-    );
-
-    await uploadBytes(storageRef, file);
+  const uploadMedia = async (file: File, kind: MediaKind) => {
+    const allowed = kind === "video" ? ["video/mp4", "video/webm"] : ["image/jpeg", "image/png", "image/webp"];
+    const max = kind === "video" ? 50 : 10;
+    if (!allowed.includes(file.type)) throw new Error("지원하지 않는 파일 형식입니다.");
+    if (file.size > max * 1024 * 1024) throw new Error(`파일은 ${max}MB 이하로 등록해주세요.`);
+    const storageRef = ref(storage, `siteBanners/${crypto.randomUUID()}-${file.name}`);
+    await uploadBytes(storageRef, file, { contentType: file.type });
     return getDownloadURL(storageRef);
   };
 
@@ -131,8 +128,9 @@ export default function AdminBannersPage() {
       return;
     }
 
-    if (type !== "top" && !pcFile && !form.imageUrl) {
-      alert("PC 배너 이미지를 등록해주세요.");
+    const isVideo = type === "main" && form.mediaType === "video";
+    if (type !== "top" && !pcFile && !(isVideo ? form.videoUrl : form.imageUrl)) {
+      alert("PC 배너 파일을 등록해주세요.");
       return;
     }
 
@@ -140,19 +138,17 @@ export default function AdminBannersPage() {
       setLoading(true);
       setError("");
 
-      const imageUrl = pcFile
-        ? await uploadImage(pcFile)
-        : form.imageUrl;
-
-      const mobileImageUrl = mobileFile
-        ? await uploadImage(mobileFile)
-        : form.mobileImageUrl;
-
+      const kind: MediaKind = isVideo ? "video" : "image";
+      const pcUrl = pcFile ? await uploadMedia(pcFile, kind) : (isVideo ? form.videoUrl : form.imageUrl);
+      const mobileUrl = mobileFile ? await uploadMedia(mobileFile, kind) : (isVideo ? form.mobileVideoUrl : form.mobileImageUrl);
       const data = {
         ...form,
         type,
-        imageUrl,
-        mobileImageUrl,
+        mediaType: kind,
+        imageUrl: isVideo ? form.imageUrl : pcUrl,
+        mobileImageUrl: isVideo ? form.mobileImageUrl : mobileUrl,
+        videoUrl: isVideo ? pcUrl : form.videoUrl,
+        mobileVideoUrl: isVideo ? mobileUrl : form.mobileVideoUrl,
         updatedAt: serverTimestamp(),
       };
 
@@ -185,10 +181,13 @@ export default function AdminBannersPage() {
     }
   };
 
-  const handleEdit = (item: SiteBanner) => {
+  const handleEdit = (item: MediaBanner) => {
     setEditingId(item.id);
     setType(item.type);
     setForm({
+      mediaType: item.mediaType === "video" && item.type === "main" ? "video" : "image",
+      videoUrl: item.videoUrl || "",
+      mobileVideoUrl: item.mobileVideoUrl || "",
       title: item.title || "",
       description: item.description || "",
       imageUrl: item.imageUrl || "",
@@ -312,27 +311,39 @@ export default function AdminBannersPage() {
               />
             </div>
 
+            {type === "main" && (
+              <div>
+                <label className="mb-2 block font-semibold">배너 유형</label>
+                <select className={inputClass} value={form.mediaType} onChange={(e) => {
+                  setForm({ ...form, mediaType: e.target.value as MediaKind });
+                  setPcFile(null); setMobileFile(null); setFileKey(v => v + 1);
+                }}>
+                  <option value="image">이미지 배너</option>
+                  <option value="video">동영상 배너</option>
+                </select>
+              </div>
+            )}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               <div className="rounded-xl border p-5">
                 <label className="mb-3 block font-bold">
-                  PC 배너 이미지
+                  PC 배너 {form.mediaType === "video" ? "동영상" : "이미지"}
                 </label>
                 <p className="mb-4 text-sm text-gray-500">
                   메인 권장: 1920 × 860px
                 </p>
 
-                {form.imageUrl && (
+                {form.mediaType === "video" ? (form.videoUrl && <video src={form.videoUrl} controls muted playsInline className="mb-4 w-full rounded-lg" />) : (form.imageUrl && (
                   <img
                     src={form.imageUrl}
                     alt="기존 PC 배너"
                     className="mb-4 w-full rounded-lg"
                   />
-                )}
+                ))}
 
                 <input
                   key={`pc-${fileKey}`}
                   type="file"
-                  accept="image/png,image/jpeg,image/webp"
+                  accept={form.mediaType === "video" ? "video/mp4,video/webm" : "image/png,image/jpeg,image/webp"}
                   onChange={(e) =>
                     setPcFile(e.target.files?.[0] || null)
                   }
@@ -341,24 +352,24 @@ export default function AdminBannersPage() {
 
               <div className="rounded-xl border p-5">
                 <label className="mb-3 block font-bold">
-                  모바일 배너 이미지
+                  모바일 배너 {form.mediaType === "video" ? "동영상" : "이미지"}
                 </label>
                 <p className="mb-4 text-sm text-gray-500">
                   메인 권장: 750 × 900px
                 </p>
 
-                {form.mobileImageUrl && (
+                {form.mediaType === "video" ? (form.mobileVideoUrl && <video src={form.mobileVideoUrl} controls muted playsInline className="mb-4 w-full rounded-lg" />) : (form.mobileImageUrl && (
                   <img
                     src={form.mobileImageUrl}
                     alt="기존 모바일 배너"
                     className="mb-4 max-h-64 rounded-lg"
                   />
-                )}
+                ))}
 
                 <input
                   key={`mobile-${fileKey}`}
                   type="file"
-                  accept="image/png,image/jpeg,image/webp"
+                  accept={form.mediaType === "video" ? "video/mp4,video/webm" : "image/png,image/jpeg,image/webp"}
                   onChange={(e) =>
                     setMobileFile(e.target.files?.[0] || null)
                   }
@@ -555,6 +566,8 @@ export default function AdminBannersPage() {
                 >
                   {item.title}
                 </div>
+              ) : item.mediaType === "video" && item.videoUrl ? (
+                <video src={item.videoUrl} controls muted playsInline className="mb-4 aspect-video w-full rounded-xl object-cover" />
               ) : (
                 <img
                   src={item.imageUrl}
