@@ -1,3 +1,4 @@
+
 export default function Footer() {
   return (
     <footer className="bg-white text-neutral-800 border-t border-gray-200 px-5 md:px-20 py-10 md:py-14">
