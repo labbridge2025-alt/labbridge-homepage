@@ -29,9 +29,9 @@ export default function Home() {
     </p>
 
     <h1 className="mb-7 text-[64px] font-extrabold leading-[1.18] tracking-[-2px] text-neutral-900">
-      잘팔리는 화장품 만들어 드립니다.
+      잘팔리는 화장품, 만들어 드립니다.
       <br />
-      트렌디한 제품 기획부터 개발&생산까지 원스톱
+      트렌디한 제품 기획부터 개발·생산까지 원스톱
     </h1>
 
     <p className="mb-8 text-[20px] leading-[1.8] text-neutral-700">
